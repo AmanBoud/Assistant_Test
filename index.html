@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Jnanaamrutha AI Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Chat Widget Styles */
+.n8n-chat-widget { 
+    font-family: 'Poppins', sans-serif; 
+    --chat-primary-color: #8B1538; 
+    --chat-secondary-color: #B91C50; 
+    --chat-accent-color: #D4AF37;
+    --chat-background-color: #ffffff; 
+    --chat-font-color: #333333; 
+}
+
+.n8n-chat-widget .chat-container { 
+    position: fixed; bottom: 20px; right: 20px; z-index: 1000; display: none; 
+    width: 90vw; max-width: 400px; height: 650px; background: var(--chat-background-color); 
+    border-radius: 20px; box-shadow: 0 12px 48px rgba(0,0,0,0.25); overflow: hidden; flex-direction: column; 
+}
+
+.n8n-chat-widget .chat-container.open { display: flex; }
+
+.n8n-chat-widget .brand-header { 
+    padding: 18px 20px; display: flex; align-items: center; gap: 14px; 
+    border-bottom: 2px solid rgba(245, 158, 11, 0.2); 
+    background: linear-gradient(135deg, var(--chat-primary-color), var(--chat-secondary-color)); 
+    color: #fff; 
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.n8n-chat-widget .brand-header img { 
+    width: 42px; height: 42px; border-radius: 50%; 
+    background: #fff; object-fit: contain; padding: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.n8n-chat-widget .brand-header .header-info { display: flex; flex-direction: column; gap: 2px; }
+.n8n-chat-widget .brand-header .header-info span { font-weight: 700; font-size: 18px; }
+.n8n-chat-widget .brand-header .header-info .subtitle { font-size: 11px; opacity: 0.9; font-weight: 400; }
+.n8n-chat-widget .header-buttons { 
+    margin-left: auto; display: flex; gap: 8px; align-items: center;
+}
+.n8n-chat-widget .refresh-button,
+.n8n-chat-widget .close-button { 
+    background:rgba(255,255,255,0.2); border:none; 
+    color:white; cursor:pointer; font-size:20px; font-weight:bold; 
+    width: 32px; height: 32px; border-radius: 50%; 
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s ease;
+}
+.n8n-chat-widget .refresh-button:hover { 
+    background:rgba(255,255,255,0.3); transform: rotate(180deg); 
+}
+.n8n-chat-widget .close-button:hover { 
+    background:rgba(255,255,255,0.3); transform: rotate(90deg); 
+}
+
+.n8n-chat-widget .new-conversation { 
+    flex: 1; display: flex; flex-direction: column; 
+    align-items: center; justify-content: flex-start; padding: 40px 20px 30px; text-align: center; 
+    background: linear-gradient(135deg, #f5f5f5 0%, #fff5f0 100%);
+    overflow-y: auto;
+}
+.n8n-chat-widget .welcome-icon { font-size: 48px; margin-bottom: 12px; }
+.n8n-chat-widget .welcome-text { 
+    font-size: 22px; font-weight:700; margin-bottom:10px; 
+    color: var(--chat-primary-color); line-height: 1.3;
+}
+.n8n-chat-widget .welcome-subtext { 
+    font-size: 13px; color: #64748b; margin-bottom: 20px; line-height: 1.5;
+}
+.n8n-chat-widget .new-chat-btn { 
+    display:flex; align-items:center; justify-content:center; gap:10px; 
+    padding:16px 32px; border:none; border-radius:50px; 
+    background: linear-gradient(135deg, var(--chat-primary-color), var(--chat-secondary-color)); 
+    color:#fff; font-weight:600; font-size:16px; cursor:pointer; 
+    transition: all 0.3s ease;     box-shadow: 0 4px 16px rgba(139, 21, 56, 0.3);
+}
+.n8n-chat-widget .new-chat-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(139, 21, 56, 0.4); }
+.n8n-chat-widget .response-text { 
+    font-size:12px; color:#64748b; margin-top:12px; 
+    display: flex; align-items: center; gap: 6px; justify-content: center;
+}
+.n8n-chat-widget .features-list {
+    margin-top: 16px; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 280px;
+}
+.n8n-chat-widget .feature-item {
+    background: white; padding: 10px 14px; border-radius: 12px;
+    font-size: 12px; color: #475569; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.n8n-chat-widget .feature-item::before { content: '✓'; color: var(--chat-accent-color); font-weight: bold; font-size: 16px; }
+
+.n8n-chat-widget .chat-interface { display:none; flex-direction:column; height:100%; }
+.n8n-chat-widget .chat-interface.active { display:flex; }
+.n8n-chat-widget .chat-messages { 
+    flex:1; padding:20px; overflow-y:auto; display:flex; 
+    flex-direction:column; gap:14px; background:#f8fafc; 
+}
+.n8n-chat-widget .message-wrapper {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+.n8n-chat-widget .message-wrapper.user {
+    justify-content: flex-end;
+}
+.n8n-chat-widget .message-wrapper.bot {
+    justify-content: flex-start;
+}
+.n8n-chat-widget .chat-message { 
+    padding:12px 18px; border-radius:18px; max-width:70%; 
+    font-size:14px; line-height:1.5; word-wrap:break-word; 
+    animation: messageSlide 0.3s ease;
+}
+.n8n-chat-widget .message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.n8n-chat-widget .message-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 100%;
+}
+.n8n-chat-widget .message-time {
+    font-size: 10px;
+    opacity: 0.6;
+    padding-left: 4px;
+}
+@keyframes messageSlide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.n8n-chat-widget .chat-message.user { 
+    background: linear-gradient(135deg, var(--chat-primary-color), var(--chat-secondary-color)); 
+    color:white; align-self:flex-end; box-shadow:0 4px 12px rgba(139, 21, 56, 0.2); 
+    border-bottom-right-radius: 4px;
+}
+.n8n-chat-widget .chat-message.bot { 
+    background:#fff; border:1px solid #e2e8f0; color:#334155; 
+    align-self:flex-start; box-shadow:0 2px 8px rgba(0,0,0,0.05);
+    border-bottom-left-radius: 4px;
+}
+.n8n-chat-widget .chat-message.bot a {
+    color: #D4AF37;
+    text-decoration: underline;
+    font-weight: 600;
+}
+.n8n-chat-widget .chat-message.bot a:hover {
+    color: #8B1538;
+    text-decoration: underline;
+}
+
+/* Chat Input - FIXED PLACEHOLDER ALIGNMENT */
+.n8n-chat-widget .chat-input { 
+    display: flex; gap: 10px; padding: 18px 20px 20px; 
+    border-top: 1px solid #e2e8f0; background: #fff; 
+    align-items: center; box-sizing: border-box; 
+}
+.n8n-chat-widget .chat-input textarea { 
+    flex: 1; border-radius: 24px; border: 2px solid #e2e8f0; 
+    padding: 14px 18px; font-family: 'Poppins', sans-serif; 
+    font-size: 14px; resize: none; min-height: 50px; max-height: 120px; line-height: 1.4; 
+    overflow-y: auto; box-sizing: border-box; transition: border-color 0.3s ease;
+}
+.n8n-chat-widget .chat-input textarea::-webkit-scrollbar {
+    width: 0px;
+    background: transparent;
+}
+.n8n-chat-widget .chat-input textarea::placeholder {
+    color: #94a3b8;
+    opacity: 1;
+}
+.n8n-chat-widget .chat-input textarea:focus { 
+    outline: none; border-color: var(--chat-secondary-color); 
+}
+.n8n-chat-widget .chat-input button { 
+    border: none; padding: 0 22px; border-radius: 50px; 
+    background: linear-gradient(135deg, var(--chat-primary-color), var(--chat-secondary-color)); 
+    color: white; cursor: pointer; font-weight: 600; 
+    transition: all 0.3s ease; min-height: 54px; box-sizing: border-box; 
+    box-shadow: 0 2px 8px rgba(139, 21, 56, 0.3);
+}
+.n8n-chat-widget .chat-input button:hover { transform:scale(1.05); box-shadow: 0 4px 12px rgba(139, 21, 56, 0.4); }
+
+.n8n-chat-widget .chat-toggle { 
+    position: fixed; bottom: 20px; right: 20px; 
+    width: 68px; height: 68px; border-radius: 50%; 
+    background: linear-gradient(135deg, var(--chat-primary-color), var(--chat-secondary-color)); 
+    color:#fff; border:none; cursor:pointer; z-index:999; 
+    display:flex; align-items:center; justify-content:center; 
+    box-shadow:0 8px 24px rgba(139, 21, 56, 0.3); 
+    transition:all 0.3s ease; font-size:34px; 
+}
+.n8n-chat-widget .chat-toggle:hover { transform: scale(1.1); box-shadow:0 12px 32px rgba(139, 21, 56, 0.4); }
+.n8n-chat-widget .chat-bubble-text { 
+    position: fixed; bottom: 95px; right: 20px; 
+    background: #fff; color: #1e293b; font-size: 14px; 
+    font-weight: 500; padding: 10px 16px; border-radius: 12px; 
+    z-index: 999; box-shadow: 0 4px 16px rgba(0,0,0,0.15); 
+    white-space: nowrap; border: 2px solid var(--chat-accent-color);
+}
+.n8n-chat-widget .chat-footer { 
+    text-align:center; padding:10px 12px; font-size:11px; 
+    color:#94a3b8; background:#f8fafc; border-top: 1px solid #e2e8f0;
+}
+.n8n-chat-widget .chat-footer a { 
+    color:var(--chat-primary-color); text-decoration:none; font-weight: 600; 
+}
+.n8n-chat-widget .chat-footer a:hover { color:var(--chat-accent-color); }
+
+@media screen and (max-height: 700px) { .n8n-chat-widget .chat-container { height: 85vh; } }
+@media screen and (max-width: 480px) { 
+    .n8n-chat-widget .chat-container { width: 95vw; max-width: none; left: 2.5vw; right: 2.5vw; }
+    .n8n-chat-widget .chat-toggle { bottom: 15px; right: 15px; width: 60px; height: 60px; font-size: 28px; }
+    .n8n-chat-widget .chat-bubble-text { bottom: 82px; right: 15px; font-size: 12px; padding: 8px 12px; }
+    .n8n-chat-widget .chat-message { max-width: 85%; font-size: 13px; }
+    .n8n-chat-widget .message-avatar { width: 32px; height: 32px; font-size: 18px; }
+    .n8n-chat-widget .brand-header { padding: 14px 16px; }
+    .n8n-chat-widget .brand-header img { width: 36px; height: 36px; }
+    .n8n-chat-widget .brand-header .header-info span { font-size: 16px; }
+    .n8n-chat-widget .refresh-button, .n8n-chat-widget .close-button { width: 28px; height: 28px; font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<script>
+window.ChatWidgetConfig = {
+    webhook: { 
+        url: 'https://n8n.srv998229.hstgr.cloud/webhook/bb23b909-dbf9-402c-a9d5-73580bd23a54/chat',
+        route: 'general' 
+    },
+    branding: { 
+        logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6QOXYnps8u9vLDF4PBErlKdN3VGSPSzs7jg&s',
+        name: 'Jnanaamrutha', 
+        subtitle: 'School & College',
+        welcomeText: 'Welcome to Jnanaamrutha! 🎓', 
+        welcomeSubtext: 'Your AI Assistant for admissions, courses, facilities & more',
+        responseTimeText: '⚡ We typically respond instantly' 
+    }
+};
+
+(function() {
+    if(window.N8NChatWidgetInitialized) return;
+    window.N8NChatWidgetInitialized = true;
+
+    var currentSessionId = '';
+
+    var widgetContainer = document.createElement('div');
+    widgetContainer.className = 'n8n-chat-widget';
+
+    var chatContainer = document.createElement('div');
+    chatContainer.className = 'chat-container';
+
+    chatContainer.innerHTML =
+        '<div class="new-conversation">' +
+        '<div class="welcome-icon">🎓</div>' +
+        '<h2 class="welcome-text">'+window.ChatWidgetConfig.branding.welcomeText+'</h2>' +
+        '<p class="welcome-subtext">'+window.ChatWidgetConfig.branding.welcomeSubtext+'</p>' +
+        '<button class="new-chat-btn">💬 Start Conversation</button>' +
+        '<p class="response-text">'+window.ChatWidgetConfig.branding.responseTimeText+'</p>' +
+        '<div class="features-list">' +
+        '<div class="feature-item">Admissions & Enrollment</div>' +
+        '<div class="feature-item">Courses & Fee Structure</div>' +
+        '<div class="feature-item">Campus Facilities</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="chat-interface">' +
+        '<div class="brand-header">' +
+        '<img src="'+window.ChatWidgetConfig.branding.logo+'" alt="'+window.ChatWidgetConfig.branding.name+'">' +
+        '<div class="header-info">' +
+        '<span>'+window.ChatWidgetConfig.branding.name+'</span>' +
+        '<div class="subtitle">'+window.ChatWidgetConfig.branding.subtitle+'</div>' +
+        '</div>' +
+        '<div class="header-buttons">' +
+        '<button class="refresh-button" title="Refresh Chat">🔄</button>' +
+        '<button class="close-button">×</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="chat-messages"></div>' +
+        '<div class="chat-input">' +
+        '<textarea placeholder="Ask about admissions, fees, courses..."></textarea>' +
+        '<button type="submit">Send</button>' +
+        '</div>' +
+        '<div class="chat-footer">Powered by <a href="https://adyatech.com/" target="_blank">Adyatech</a></div>' +
+        '</div>';
+
+    var toggleButton = document.createElement('button');
+    toggleButton.className = 'chat-toggle';
+    toggleButton.innerHTML = '🎓';
+
+    var bubbleText = document.createElement('div');
+    bubbleText.className = 'chat-bubble-text';
+    bubbleText.textContent = '';
+
+    widgetContainer.appendChild(chatContainer);
+    widgetContainer.appendChild(toggleButton);
+    widgetContainer.appendChild(bubbleText);
+    document.body.appendChild(widgetContainer);
+
+    var newChatBtn = chatContainer.querySelector('.new-chat-btn');
+    var chatInterface = chatContainer.querySelector('.chat-interface');
+    var messagesContainer = chatContainer.querySelector('.chat-messages');
+    var textarea = chatContainer.querySelector('textarea');
+    var sendButton = chatContainer.querySelector('button[type="submit"]');
+    var refreshButton = chatContainer.querySelector('.refresh-button');
+
+    // Function to get current time in HH:MM format
+    function getCurrentTime() {
+        var now = new Date();
+        var hours = now.getHours().toString().padStart(2, '0');
+        var minutes = now.getMinutes().toString().padStart(2, '0');
+        return hours + ':' + minutes;
+    }
+
+    // Function to refresh/reset chat
+    function refreshChat() {
+        messagesContainer.innerHTML = '';
+        currentSessionId = generateUUID();
+        
+        // Show initial message again
+        var initialText = "Hello! 👋 Welcome to Jnanaamrutha.\n\nI'm here to help you with admissions, courses, facilities, and more.\n\nMay I know if you're a Student, Parent, or Faculty member?";
+        
+        var messageTime = getCurrentTime();
+        var wrapperDiv = document.createElement('div');
+        wrapperDiv.className = 'message-wrapper bot';
+        wrapperDiv.innerHTML = 
+            '<div class="message-avatar">🎓</div>' +
+            '<div class="message-content">' +
+            '<div class="chat-message bot"></div>' +
+            '<div class="message-time">' + messageTime + '</div>' +
+            '</div>';
+        
+        messagesContainer.appendChild(wrapperDiv);
+        var messageTextDiv = wrapperDiv.querySelector('.chat-message');
+        messageTextDiv.style.whiteSpace = 'pre-line';
+
+        var charIndex = 0;
+        function typeInitialMessage() {
+            if(charIndex < initialText.length){
+                messageTextDiv.textContent = initialText.substring(0, charIndex + 1);
+                charIndex++;
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                setTimeout(typeInitialMessage, 30);
+            }
+        }
+        typeInitialMessage();
+    }
+
+    // FIXED: Better link detection that avoids duplicates
+    function makeLinksClickable(text) {
+        // Remove any existing HTML anchor tags first to prevent duplication
+        var tempDiv = document.createElement('div');
+        tempDiv.innerHTML = text;
+        var plainText = tempDiv.textContent || tempDiv.innerText || '';
+        
+        // Remove any style attributes that might be in plain text
+        plainText = plainText.replace(/style="[^"]*"/gi, '');
+        
+        // Make email addresses clickable (only if not already linked)
+        plainText = plainText.replace(/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9_-]+)/gi, 
+            '<a href="mailto:$1">$1</a>');
+        
+        // Make phone numbers clickable (supports various formats)
+        // Only convert standalone phone numbers, not those already in links
+        plainText = plainText.replace(/(?<!href=")(?<!>)(\+?\d{1,3}[\s-]?)?(\d{4}[\s-]?\d{3}[\s-]?\d{3})/g, function(match) {
+            var cleanNumber = match.replace(/[\s-]/g, '');
+            if (cleanNumber.replace(/\D/g, '').length >= 10) {
+                return '<a href="tel:' + cleanNumber + '">' + match + '</a>';
+            }
+            return match;
+        });
+        
+        return plainText;
+    }
+
+    // FIXED: Better text cleaning function
+    function cleanResponseText(text) {
+        // Remove inline style attributes
+        text = text.replace(/style\s*=\s*["'][^"']*["']/gi, '');
+        // Remove style tags
+        text = text.replace(/<style[^>]*>.*?<\/style>/gi, '');
+        // Remove any orphaned HTML tags except <a> tags
+        text = text.replace(/<(?!\/?a\b)[^>]+>/gi, '');
+        return text;
+    }
+
+    function generateUUID() {
+        if(window.crypto && crypto.randomUUID){ return crypto.randomUUID(); }
+        var d = new Date().getTime();
+        var uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){
+            var r = (d + Math.random()*16)%16|0; d=Math.floor(d/16); return (c=='x'?r:(r&0x3|0x8)).toString(16);
+        });
+        return uuid;
+    }
+
+    function startNewConversation() {
+        currentSessionId = generateUUID();
+        chatContainer.querySelector('.new-conversation').style.display = 'none';
+        chatInterface.className += ' active';
+
+        var initialText = "Hello! 👋 Welcome to Jnanaamrutha.\n\nI'm here to help you with admissions, courses, facilities, and more.\n\nMay I know if you're a Student, Parent, or Faculty member?";
+        
+        var messageTime = getCurrentTime();
+        var wrapperDiv = document.createElement('div');
+        wrapperDiv.className = 'message-wrapper bot';
+        wrapperDiv.innerHTML = 
+            '<div class="message-avatar">🎓</div>' +
+            '<div class="message-content">' +
+            '<div class="chat-message bot"></div>' +
+            '<div class="message-time">' + messageTime + '</div>' +
+            '</div>';
+        
+        messagesContainer.appendChild(wrapperDiv);
+        var messageTextDiv = wrapperDiv.querySelector('.chat-message');
+        messageTextDiv.style.whiteSpace = 'pre-line';
+
+        var charIndex = 0;
+        function typeInitialMessage() {
+            if(charIndex < initialText.length){
+                messageTextDiv.textContent = initialText.substring(0, charIndex + 1);
+                charIndex++;
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                setTimeout(typeInitialMessage, 30);
+            }
+        }
+        typeInitialMessage();
+    }
+
+    function sendMessage(message) {
+        var messageTime = getCurrentTime();
+        
+        var userWrapperDiv = document.createElement('div');
+        userWrapperDiv.className = 'message-wrapper user';
+        userWrapperDiv.innerHTML = 
+            '<div class="message-content">' +
+            '<div class="chat-message user">' + message + '</div>' +
+            '<div class="message-time" style="text-align: right;">' + messageTime + '</div>' +
+            '</div>';
+        messagesContainer.appendChild(userWrapperDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        var typingWrapperDiv = document.createElement('div');
+        typingWrapperDiv.className = 'message-wrapper bot';
+        typingWrapperDiv.id = 'typing-indicator';
+        typingWrapperDiv.innerHTML = 
+            '<div class="message-avatar">🎓</div>' +
+            '<div class="message-content">' +
+            '<div class="chat-message bot">...</div>' +
+            '</div>';
+        messagesContainer.appendChild(typingWrapperDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        try {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', window.ChatWidgetConfig.webhook.url, true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.onreadystatechange = function() {
+                if(xhr.readyState===4){
+                    var typing = document.getElementById('typing-indicator');
+                    if(typing) typing.remove();
+
+                    if(xhr.status===200){
+                        var data = JSON.parse(xhr.responseText);
+                        var responseText = (Array.isArray(data) ? data[0].output : data.output);
+                        
+                        var responseTime = getCurrentTime();
+                        var botWrapperDiv = document.createElement('div');
+                        botWrapperDiv.className = 'message-wrapper bot';
+                        botWrapperDiv.innerHTML = 
+                            '<div class="message-avatar">🎓</div>' +
+                            '<div class="message-content">' +
+                            '<div class="chat-message bot"></div>' +
+                            '<div class="message-time">' + responseTime + '</div>' +
+                            '</div>';
+                        
+                        // Clean the response first, then make links clickable
+                        responseText = cleanResponseText(responseText);
+                        
+                        messagesContainer.appendChild(botWrapperDiv);
+                        var messageTextDiv = botWrapperDiv.querySelector('.chat-message');
+                        messageTextDiv.style.whiteSpace = 'pre-line';
+                        
+                        // Typing effect for bot response
+                        var charIdx = 0;
+                        var displayText = '';
+                        function typeResponse() {
+                            if(charIdx < responseText.length){
+                                displayText += responseText.charAt(charIdx);
+                                // Apply link conversion only at the end to avoid duplication
+                                if(charIdx === responseText.length - 1) {
+                                    messageTextDiv.innerHTML = makeLinksClickable(displayText);
+                                } else {
+                                    messageTextDiv.textContent = displayText;
+                                }
+                                charIdx++;
+                                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                                setTimeout(typeResponse, 20);
+                            } else {
+                                // Final conversion to clickable links after typing completes
+                                messageTextDiv.innerHTML = makeLinksClickable(displayText);
+                            }
+                        }
+                        typeResponse();
+                    } else {
+                        var errorTime = getCurrentTime();
+                        var errorWrapperDiv = document.createElement('div');
+                        errorWrapperDiv.className = 'message-wrapper bot';
+                        errorWrapperDiv.innerHTML = 
+                            '<div class="message-avatar">🎓</div>' +
+                            '<div class="message-content">' +
+                            '<div class="chat-message bot">Sorry, I encountered an error. Please try again.</div>' +
+                            '<div class="message-time">' + errorTime + '</div>' +
+                            '</div>';
+                        messagesContainer.appendChild(errorWrapperDiv);
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    }
+                }
+            };
+            xhr.send(JSON.stringify({ 
+                action:"sendMessage", 
+                sessionId: currentSessionId, 
+                route: window.ChatWidgetConfig.webhook.route, 
+                chatInput: message 
+            }));
+        } catch(e){ 
+            console.error(e);
+            var typing = document.getElementById('typing-indicator');
+            if(typing) typing.remove();
+        }
+    }
+
+    newChatBtn.addEventListener('click', startNewConversation);
+    refreshButton.addEventListener('click', refreshChat);
+    sendButton.addEventListener('click', function(){ 
+        if(textarea.value.trim()){ 
+            sendMessage(textarea.value.trim()); 
+            textarea.value=''; 
+            textarea.style.height = 'auto';
+            textarea.style.height = '54px';
+        }
+    });
+    textarea.addEventListener('keypress', function(e){ 
+        if(e.key==='Enter'&&!e.shiftKey){ 
+            e.preventDefault(); 
+            if(textarea.value.trim()){ 
+                sendMessage(textarea.value.trim()); 
+                textarea.value=''; 
+                textarea.style.height = 'auto';
+                textarea.style.height = '54px';
+            } 
+        }
+    });
+    
+    // Auto-resize textarea with better height management
+    textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        var newHeight = Math.max(54, Math.min(this.scrollHeight, 120));
+        this.style.height = newHeight + 'px';
+    });
+
+    toggleButton.addEventListener('click', function(){ 
+        chatContainer.className = chatContainer.className.indexOf('open')===-1 ? chatContainer.className+' open' : 'chat-container'; 
+    });
+    chatContainer.querySelector('.close-button').addEventListener('click', function(){ 
+        chatContainer.className = 'chat-container'; 
+    });
+
+    // Bubble typing effect - Education themed messages
+    var messagesToShow = [
+        "Hi there 👋, Need help❓",
+        "Questions about admission? 📚", 
+        "Need course details? 🎯", 
+        "Want to know about fees? 💰",
+        "Campus facilities info? 🏫",
+        "Ask about scholarships! 🏆"
+    ];
+    var msgIndex = 0, charIndexBubble = 0, currentMessage = '';
+    function typeEffect(){
+        if(charIndexBubble<messagesToShow[msgIndex].length){
+            currentMessage+=messagesToShow[msgIndex].charAt(charIndexBubble);
+            bubbleText.textContent=currentMessage;
+            charIndexBubble++;
+            setTimeout(typeEffect,80);
+        }else{
+            setTimeout(function(){ 
+                charIndexBubble=0; 
+                msgIndex=(msgIndex+1)%messagesToShow.length; 
+                currentMessage=''; 
+                bubbleText.textContent=''; 
+                setTimeout(typeEffect,500); 
+            }, 3000);
+        }
+    }
+    typeEffect();
+})();
+</script>
+</body>
+</html>
